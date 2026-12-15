@@ -1,0 +1,12 @@
+E001|Java Workshop for Beginners|Hands-on introduction to Java programming|C001|2027-03-10|09:00|12:00|20.00|40|U002|APPROVED|Approved. Good proposal.|OPEN
+E002|Career Talk: Careers in AI|Industry speakers share AI career paths|C002|2027-03-15|14:00|16:00|0.00|250|U003|APPROVED|Approved.|OPEN
+E003|Inter-Varsity Hackathon|Full-day coding competition|C003|2027-04-05|09:00|18:00|50.00|60|U002|APPROVED|Approved.|OPEN
+E004|Python Data Workshop|Data analysis with Python and pandas|C001|2027-03-10|10:00|13:00|25.00|3|U003|APPROVED|Approved. Small group session.|OPEN
+E005|Tech Exhibition 2027|Student project showcase|C004|2027-05-20|10:00|17:00|5.00|400|U002|SUBMITTED|-|CLOSED
+E006|Karaoke Night|Social evening for students|C005|2027-03-12|19:00|22:00|10.00|80|U003|REJECTED|Rejected: clashes with exam revision week.|CLOSED
+E007|Robotics Competition|Inter-faculty robotics challenge|C003|2027-03-25|09:00|17:00|30.00|100|U002|CANCELLED|Cancelled by organiser due to low interest.|CLOSED
+E008|Resume Writing Workshop|Learn to write a strong resume|C001|2026-11-20|14:00|16:00|0.00|30|U003|APPROVED|Approved.|CLOSED
+E009|Cybersecurity Awareness Talk|Basics of staying safe online|C002|2026-11-28|10:00|12:00|0.00|100|U002|APPROVED|Approved.|CLOSED
+E010|Game Dev Jam|24-hour game development jam|C003|2027-06-01|09:00|21:00|15.00|50|U002|DRAFT|-|CLOSED
+E011|Web Dev Bootcamp|Full-day web development bootcamp|C001|2027-04-12|09:00|17:00|40.00|40|U003|APPROVED|Approved.|CLOSED
+E012|Excel Skills Workshop|Practical spreadsheet skills for students|C001|2027-03-10|11:00|13:00|10.00|30|U003|APPROVED|Approved.|CLOSED

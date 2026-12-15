@@ -1,0 +1,175 @@
+CAMPUS EVENT AND VENUE MANAGEMENT SYSTEM (CEVMS)
+================================================
+Single reference document for running the project, the data file format,
+and all business / design rules that the implementation must follow.
+
+1. PROJECT STRUCTURE
+--------------------
+  src/        Java source code (packages: model, repository, service, exception, util, ui)
+  data/       .txt data files with dummy test data (format described in section 4)
+  compile_and_run.bat / compile_and_run.sh   Quick build and run scripts
+
+  IMPORTANT
+  Run the program with the PROJECT ROOT (the folder containing src/ and data/) as the
+  working directory, otherwise the program cannot find the data/ folder.
+
+2. HOW TO RUN
+-------------
+  Command line (JDK 17 or newer):
+    Windows  : compile_and_run.bat
+    Mac/Linux: ./compile_and_run.sh
+
+  NetBeans / Eclipse / IntelliJ / VS Code:
+    1. Create or open a Java project using this folder.
+    2. Mark src/ as the source folder.
+    3. Set the working directory to the project root.
+    4. Run Main.java.
+
+3. DEFAULT TEST ACCOUNTS (email / password)
+-------------------------------------------
+  Event Manager    amirah@cevms.edu   / manager123
+  Event Organiser  daniel@cevms.edu   / organiser123   (U002)
+  Event Organiser  priya@cevms.edu    / organiser123   (U003)
+  Venue Officer    hafiz@cevms.edu    / venue123
+  Finance Officer  meiling@cevms.edu  / finance123
+  Participant      aisyah@student.edu / part123       (U006 to U015 use the same password)
+
+4. DATA FILE FORMAT
+-------------------
+  - One record per line, fields separated by |
+  - "-" means no value (null placeholder).
+  - Dates: yyyy-MM-dd     Times: HH:mm (24h)
+  - Multi-value fields use ; (e.g. venue facilities)
+  - Text fields must NOT contain | (or line breaks). Validator / UI must reject such input
+    before saving; FileUtil must not write it.
+  - Missing data file: treated as empty and created on first save.
+  - Malformed line: reported via DataAccessException (do not silently corrupt data).
+  - Save the file after every successful add/update/delete so data survives restart;
+    prefer atomic write (write temp file, then replace) to avoid partial writes.
+  - IDs: prefix + 3-digit zero-padded number (e.g. E001, U001, R001). The next ID is
+    max existing number for that prefix + 1 (never count lines / never reuse IDs).
+
+  COLUMN ORDER
+  users:          id|role|name|email|password|phone
+  categories:     id|name|description|maxCapacity
+  policies:       id|key|value|description
+  venues:         id|name|capacity|location|facilities|status
+  events:         id|title|description|categoryId|date|start|end|fee|capacity|organiserId|eventStatus|remarks|registrationOpen
+  venue_bookings: id|eventId|venueId|status|remarks
+  registrations:  id|eventId|participantId|regDate|regStatus
+  payments:       id|registrationId|amount|method|referenceNo|paymentDate|status|verifiedBy|remarks
+  attendance:     id|registrationId|status|recordedDate
+  feedback:       id|registrationId|rating|comment|submittedDate
+  announcements:  id|eventId|title|message|postedDate
+
+  ENUM VALUES (the only values allowed inside the files)
+  - Role:               EVENT_MANAGER, EVENT_ORGANISER, PARTICIPANT, VENUE_OFFICER, FINANCE_OFFICER
+  - EventStatus:        DRAFT, SUBMITTED, APPROVED, REJECTED, CANCELLED
+  - registrationOpen:   OPEN, CLOSED
+  - VenueStatus:        ACTIVE, INACTIVE
+  - BookingStatus:      PENDING, CONFIRMED, REJECTED
+  - RegistrationStatus: REGISTERED, WITHDRAWN
+  - PaymentStatus:      PENDING, VERIFIED, REJECTED, REFUNDED
+  - AttendanceStatus:   PRESENT, ABSENT
+
+5. BUSINESS RULES AND DERIVED VALUES
+------------------------------------
+  These values are DERIVED (never stored, compute them whenever needed):
+
+  (D1)  Venue of an event = venueId of that event's CONFIRMED venue_booking record
+        (one event has at most one CONFIRMED booking). No CONFIRMED booking = no venue yet.
+  (D2)  Date/time of a booking = date/start/end of its event (look up by eventId).
+  (D3)  Booking requester = organiserId of its event.
+  (D4)  Occupied venue slot = CONFIRMED booking whose event is NOT CANCELLED.
+        This is a query-time filter only. Do NOT change the booking record when an event
+        is cancelled: its booking stays CONFIRMED in the file (see B005 / E007) and is
+        simply ignored when checking venue conflicts, schedules and utilisation.
+  (D5)  Event is COMPLETED = stored status APPROVED and event end date/time is in the past.
+        Nobody has to "mark" an event completed (see E008, E009).
+  (D6)  Registration is effectively cancelled = its event status is CANCELLED.
+        No need to update each registration (see R013, R014).
+  (D7)  Registration payment status = status of the latest payment record for that
+        registration (by paymentDate, tie-break by id). No payment record on a fee > 0
+        event = unpaid. Free events (fee = 0) never have payments and are not "outstanding".
+  (D8)  Refund due = (registration WITHDRAWN or its event CANCELLED) AND payment status
+        is VERIFIED.
+  (D9)  Attendance / feedback event and participant = via registrationId -> registration.
+  (D10) Attendance recorder and announcement author = organiserId of the event.
+  (D11) Registered count for capacity = registrations with regStatus REGISTERED for that event.
+  (D12) Feedback eligibility = registration has an attendance record with status PRESENT.
+  (D13) Policies dosnt link to any table, all of those policies will auto apply to the system.
+
+  Registration and event rules:
+
+  (R1)  A participant can register ONLY when ALL are true:
+        - event status is APPROVED,
+        - the event has a CONFIRMED venue booking (venue confirmation is required before
+          registration can open),
+        - event registrationOpen == OPEN,
+        - current date is before the registration deadline (policy P001: registration closes
+          N days before the event),
+        - registered count (D11) < event capacity (capacity defaults to the category
+          default or policy P003 if none is specified).
+        Otherwise throw InvalidEventStateException / CapacityFullException.
+  (R2)  No duplicate registration: at most one registration record per (eventId, participantId).
+        A WITHDRAWN record may be reactivated to REGISTERED (same record, same id) if R1
+        still holds; never create a second record. Throw DuplicateRegistrationException.
+  (R3)  Cancelled or rejected events cannot accept new registrations (checked by event status).
+  (R4)  Withdraw: allowed until the withdrawal deadline (policy P002: N days before event).
+        Withdrawal sets regStatus = WITHDRAWN. Withdrawal after the deadline is rejected
+        (InvalidEventStateException).
+  (R5)  Free events: if event fee = 0, no payment may be submitted for its registrations.
+        Must be blocked in BOTH the UI (hide/disable payment submission) and the service
+        layer (ValidationException). There is no outstanding balance for free events.
+  (R6)  Paid events: payment amount must equal the event fee. A rejected payment does not
+        block the participant from submitting a new payment record (old record is kept).
+        Payment submission allowed only while registration status is REGISTERED and the
+        event is not CANCELLED.
+  (R7)  Refunds: every refund is a FULL refund; there is no Refund entity and no refunds.txt.
+        Recording a refund = Finance Officer sets payment.status = REFUNDED (verifiedBy =
+        Finance Officer id, remarks = reason). Refund is due when D8 is true:
+        - withdrawal (within deadline) with a VERIFIED payment -> full refund (P002);
+        - event CANCELLED with a VERIFIED payment -> full refund regardless of deadline (P004).
+  (R8)  Event Manager approval/rejection: only SUBMITTED events can be approved/rejected;
+        remarks required when rejecting; approval does not automatically open registration.
+        Registration can only be opened by the organiser after approval AND a CONFIRMED
+        venue booking, and a rejected/cancelled event can never be reopened.
+  (R9)  Venue overlap: two bookings conflict when same venueId, same event date and the
+        time intervals overlap: start1 < end2 AND start2 < end1. Only CONFIRMED bookings
+        of non-cancelled events (D4) occupy a slot. Check on creating a booking request
+        AND re-check when the Venue Officer approves; reject conflicts with
+        VenueConflictException. A PENDING request may exist next to a conflicting CONFIRMED
+        booking in the sample data (B009/E012 vs B001/E001) deliberately as a test case:
+        approving it must fail. Venue must be ACTIVE to be booked.
+  (R10) Attendance: only the organiser of that event may record attendance, only for
+        REGISTERED registrations of that event, one record per registration (editing the
+        existing record overwrites status/date, does not create a duplicate).
+  (R11) Feedback: one feedback per registration; only if attendance is PRESENT (D12);
+        rating 1..5; submitting a second feedback for the same registration is rejected.
+  (R12) Finance may edit an event's fee only while the event is not COMPLETED (D5) and
+        has no PENDING or VERIFIED payments. Fee cannot become negative.
+  (R13) Role-based access: each role may only use its own dashboard/panels, AND service
+        methods must verify the role of the current logged-in user (SessionManager):
+        Manager = accounts/categories/policies/event approval; Organiser = own proposals,
+        venue requests, registration open/close, attendance, announcements, own feedback;
+        Participant = own profile/registrations/payments(non-free)/feedback; Venue Officer =
+        venues/bookings/schedules/utilisation; Finance Officer = fees/payment verification/
+        refunds/financial summaries.
+  (R14) Password: login compares stored password (plain in dummy data); if PasswordUtil
+        hashing is enabled, keep the file format compatible (hash string in password field).
+  (R15) Owner checks: an organiser can only edit/view their own events; a participant can
+        only view/withdraw their own registrations; announcements authored by the event's
+        organiser and visible to participants of that event.
+
+6. SAMPLE DATA NOTES (useful for testing)
+-----------------------------------------
+  - E001 (APPROVED, CONFIRMED V002, OPEN, 4/40 registered)  -> normal registration test.
+  - E004 (capacity 3, R007-R009 registered, R010 withdrawn) -> full capacity test.
+  - E007 (CANCELLED) with R013/R014 still REGISTERED        -> D6; PY009 REFUNDED,
+    PY010 (R014) still VERIFIED                               -> D8 refund due test.
+  - B009 (E012 -> V002, PENDING) overlaps B001 (E001 -> V002, CONFIRMED) -> R9 test case.
+  - E011/E012: APPROVED but booking PENDING, registration CLOSED -> venue confirmation gate.
+  - E005 SUBMITTED, E006 REJECTED, E010 DRAFT                -> approval state tests.
+  - E002/E008/E009 fee = 0 with registrations and no payments -> R5 free event tests.
+  - R004 payment PY003 REJECTED                              -> R6 resubmission test.
+  - F001-F004 all belong to PRESENT registrations            -> D12 feedback tests.

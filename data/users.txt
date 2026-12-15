@@ -1,0 +1,15 @@
+U001|EVENT_MANAGER|Dr. Amirah Hassan|amirah@cevms.edu|manager123|0123456001
+U002|EVENT_ORGANISER|Daniel Lim|daniel@cevms.edu|organiser123|0123456002
+U003|EVENT_ORGANISER|Priya Nair|priya@cevms.edu|organiser123|0123456003
+U004|VENUE_OFFICER|Hafiz Rahman|hafiz@cevms.edu|venue123|0123456004
+U005|FINANCE_OFFICER|Mei Ling Tan|meiling@cevms.edu|finance123|0123456005
+U006|PARTICIPANT|Aisyah Binti Omar|aisyah@student.edu|part123|0123456006
+U007|PARTICIPANT|Ravi Kumar|ravi@student.edu|part123|0123456007
+U008|PARTICIPANT|Chong Wei Jie|weijie@student.edu|part123|0123456008
+U009|PARTICIPANT|Sarah Johnson|sarah@student.edu|part123|0123456009
+U010|PARTICIPANT|Muhammad Danish|danish@student.edu|part123|0123456010
+U011|PARTICIPANT|Nurul Izzati|izzati@student.edu|part123|0123456011
+U012|PARTICIPANT|Kevin Lee|kevin@student.edu|part123|0123456012
+U013|PARTICIPANT|Fatimah Zahra|fatimah@student.edu|part123|0123456013
+U014|PARTICIPANT|Tan Jia Hao|jiahao@student.edu|part123|0123456014
+U015|PARTICIPANT|Lakshmi Devi|lakshmi@student.edu|part123|0123456015

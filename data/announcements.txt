@@ -1,0 +1,4 @@
+AN001|E001|Bring your laptop|Please bring your own laptop with JDK 17 installed|2026-12-05
+AN002|E002|Speakers confirmed|Three industry speakers have been confirmed for the talk|2026-12-06
+AN003|E004|Event is now full|All seats have been taken. Withdrawals will reopen seats|2026-12-05
+AN004|E007|Event cancelled|This event has been cancelled and refunds are being processed|2026-12-09

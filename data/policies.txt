@@ -1,0 +1,4 @@
+P001|REGISTRATION_DEADLINE_DAYS_BEFORE|1|Registration closes 1 day before the event
+P002|WITHDRAWAL_DEADLINE_DAYS_BEFORE|3|Withdrawal with a full refund is allowed until 3 days before the event
+P003|DEFAULT_MAX_CAPACITY|100|Default capacity when none is specified
+P004|EVENT_CANCELLATION_REFUND|FULL|Full refund when the organiser cancels the event

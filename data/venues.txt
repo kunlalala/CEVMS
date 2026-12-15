@@ -1,0 +1,5 @@
+V001|Auditorium A|300|Block A Level 1|Projector;Sound System;Air-Con;Stage|ACTIVE
+V002|Computer Lab 3-01|40|Block B Level 3|Computers;Projector;WiFi|ACTIVE
+V003|Seminar Room 2|60|Block C Level 2|Projector;Whiteboard;WiFi|ACTIVE
+V004|Main Hall|500|Block D Ground Floor|Stage;Sound System;Booths;Air-Con|ACTIVE
+V005|Old Meeting Room|30|Block A Level 4|Whiteboard|INACTIVE
