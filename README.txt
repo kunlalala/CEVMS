@@ -46,6 +46,20 @@ and all business / design rules that the implementation must follow.
   - Malformed line: reported via DataAccessException (do not silently corrupt data).
   - Save the file after every successful add/update/delete so data survives restart;
     prefer atomic write (write temp file, then replace) to avoid partial writes.
+  - Policies:
+    * The policy key set is FIXED (P001-P004 in policies.txt). Users/UI must NOT add,
+      delete or rename policy keys. Only the VALUE (and optionally description) may be
+      edited, and only by the Event Manager (CategoryPolicyPanel).
+    * Every value must be validated against its key format before saving:
+      P001, P002, P003 = positive integer; P004 = FULL.
+    * System logic MUST follow the values in policies.txt at runtime (read through
+      PolicyService, never hardcode 1/3/100/FULL in services):
+        P001 -> registration deadline check in RegistrationService
+        P002 -> withdrawal deadline / full-refund eligibility check
+        P003 -> default event capacity when none is specified
+        P004 -> refund rule when an event is cancelled
+    * If a new policy key is ever needed, add it to this README AND implement its
+      reading logic in the service layer; a new key alone has no effect.
   - IDs: prefix + 3-digit zero-padded number (e.g. E001, U001, R001). The next ID is
     max existing number for that prefix + 1 (never count lines / never reuse IDs).
 
@@ -90,11 +104,24 @@ and all business / design rules that the implementation must follow.
         Nobody has to "mark" an event completed (see E008, E009).
   (D6)  Registration is effectively cancelled = its event status is CANCELLED.
         No need to update each registration (see R013, R014).
-  (D7)  Registration payment status = status of the latest payment record for that
-        registration (by paymentDate, tie-break by id). No payment record on a fee > 0
-        event = unpaid. Free events (fee = 0) never have payments and are not "outstanding".
+  (D7)  Registration payment status = status of the payment record for that registration. 
+        No payment record on a fee > 0 event = unpaid. 
+        Free events (fee = 0) never have payments and are not "outstanding". (Program shudnt allow user to pay for fee = 0 event)
   (D8)  Refund due = (registration WITHDRAWN or its event CANCELLED) AND payment status
         is VERIFIED.
+        REFUND DUE EXPLAINED:
+        - When a VERIFIED payment's event is cancelled, the payment stays VERIFIED
+          (do NOT auto-change it to REFUNDED and do NOT reuse PENDING). The combination
+          payment.status = VERIFIED + event.status = CANCELLED is valid and immediately
+          makes the record "refund due" by D8. Finance sees it in RefundPanel and, when
+          processing, changes payment.status to REFUNDED (remarks = reason). Cancellation
+          refunds are full refunds regardless of the withdrawal deadline (P004).
+        - The registration stays REGISTERED (D6: effectively cancelled with its event);
+          no bulk update to registrations. The venue booking stays CONFIRMED (D4: ignored
+          for conflicts/schedules/utilisation while the event is CANCELLED).
+        - If the payment was PENDING when the event was cancelled, it is NOT refund due:
+          Finance may reject it (REJECTED, reason = event cancelled) or leave it, but
+          must NOT verify it. REJECTED / already REFUNDED payments need no action.
   (D9)  Attendance / feedback event and participant = via registrationId -> registration.
   (D10) Attendance recorder and announcement author = organiserId of the event.
   (D11) Registered count for capacity = registrations with regStatus REGISTERED for that event.
@@ -132,6 +159,9 @@ and all business / design rules that the implementation must follow.
         Finance Officer id, remarks = reason). Refund is due when D8 is true:
         - withdrawal (within deadline) with a VERIFIED payment -> full refund (P002);
         - event CANCELLED with a VERIFIED payment -> full refund regardless of deadline (P004).
+        A VERIFIED payment whose event is later cancelled stays VERIFIED until Finance
+        processes the refund; do not auto-change it and do not use PENDING.
+        A PENDING payment on a cancelled event is not refund due (reject it, never verify).
   (R8)  Event Manager approval/rejection: only SUBMITTED events can be approved/rejected;
         remarks required when rejecting; approval does not automatically open registration.
         Registration can only be opened by the organiser after approval AND a CONFIRMED
@@ -163,6 +193,9 @@ and all business / design rules that the implementation must follow.
   (R15) Owner checks: an organiser can only edit/view their own events; a participant can
         only view/withdraw their own registrations; announcements authored by the event's
         organiser and visible to participants of that event.
+  (R16) Policies: the policy key set is fixed (no user may add/delete/rename keys).
+        Only the Event Manager may edit policy values, and the system logic must use the
+        current values in policies.txt at runtime (see section 4 "Policies").
 
 6. SAMPLE DATA NOTES (useful for testing)
 -----------------------------------------
