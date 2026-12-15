@@ -70,6 +70,8 @@ and all business / design rules that the implementation must follow.
   - BookingStatus:      PENDING, CONFIRMED, REJECTED
   - RegistrationStatus: REGISTERED, WITHDRAWN
   - PaymentStatus:      PENDING, VERIFIED, REJECTED, REFUNDED
+  - PaymentMethod:      ONLINE_BANKING, CREDIT_CARD, E_WALLET
+  - Rating (feedback):  ONE, TWO, THREE, FOUR, FIVE  (numeric value 1..5 via Rating.getValue())
   - AttendanceStatus:   PRESENT, ABSENT
 
 5. BUSINESS RULES AND DERIVED VALUES
@@ -145,7 +147,8 @@ and all business / design rules that the implementation must follow.
         REGISTERED registrations of that event, one record per registration (editing the
         existing record overwrites status/date, does not create a duplicate).
   (R11) Feedback: one feedback per registration; only if attendance is PRESENT (D12);
-        rating 1..5; submitting a second feedback for the same registration is rejected.
+        rating must be a model.enums.Rating value (ONE..FIVE, numeric 1..5);
+        submitting a second feedback for the same registration is rejected.
   (R12) Finance may edit an event's fee only while the event is not COMPLETED (D5) and
         has no PENDING or VERIFIED payments. Fee cannot become negative.
   (R13) Role-based access: each role may only use its own dashboard/panels, AND service
@@ -173,3 +176,5 @@ and all business / design rules that the implementation must follow.
   - E002/E008/E009 fee = 0 with registrations and no payments -> R5 free event tests.
   - R004 payment PY003 REJECTED                              -> R6 resubmission test.
   - F001-F004 all belong to PRESENT registrations            -> D12 feedback tests.
+  - Payments method column uses PaymentMethod enum names; feedback rating uses Rating
+    enum names. UI should display PaymentMethod.getDisplayName() / Rating.toString().

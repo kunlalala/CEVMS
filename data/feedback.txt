@@ -1,4 +1,4 @@
-F001|R015|5|Very useful session, the resume templates were great|2026-11-21
-F002|R016|4|Good content but could use more examples|2026-11-21
-F003|R018|5|Clear and practical security tips|2026-11-29
-F004|R019|3|Good content but the hall was too cold|2026-11-29
+F001|R015|FIVE|Very useful session, the resume templates were great|2026-11-21
+F002|R016|FOUR|Good content but could use more examples|2026-11-21
+F003|R018|FIVE|Clear and practical security tips|2026-11-29
+F004|R019|THREE|Good content but the hall was too cold|2026-11-29
