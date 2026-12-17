@@ -5,4 +5,5 @@ package model;
  */
 public class VenueOfficer extends User {
     public String name;
+    public int age;
 }
