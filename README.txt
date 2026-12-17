@@ -13,6 +13,135 @@ and all business / design rules that the implementation must follow.
   Run the program with the PROJECT ROOT (the folder containing src/ and data/) as the
   working directory, otherwise the program cannot find the data/ folder.
 
+1.1 WHAT EACH PART OF src/ IS FOR (READ THIS BEFORE WRITING ANY CODE)
+----------------------------------------------------------------------
+  The project is layered. UI calls service, service calls repository, repository reads/
+  writes .txt files. Do NOT put business logic or file I/O inside UI classes.
+
+  src/model/            Plain data entities (private fields, constructor, getters/setters),
+                        each implements Storable (toFileString + static fromFileString).
+                        One class per data file row. No business logic here.
+  src/model/enums/      Fixed enum values allowed in the .txt files (Role, EventStatus,
+                        PaymentStatus, PaymentMethod, Rating, etc.). Reading a file must
+                        parse these enum names; never store free text instead.
+  src/exception/        Custom checked exceptions (base CEVMSException + specific ones).
+                        Services throw these for rule violations; UI catches and shows
+                        the message. Do not replace them with generic Exception.
+  src/repository/       Data access only. FileRepository<T> is the shared generic base
+                        (load/save/add/update/delete/findById, missing file, bad line).
+                        XxxRepository = file path + line parsing for one entity. No
+                        business rules here.
+  src/service/          Business rules from section 5 live here (R1-R16, D1-D13).
+                        XxxService = operations for one domain. ServiceFactory creates
+                        and shares all repositories/services (single wiring point).
+                        Services must check the logged-in user's role via SessionManager.
+  src/util/             Shared helpers used by everyone: DateTimeUtil (parse/format),
+                        FileUtil (paths, missing file, atomic write, forbidden "|"),
+                        IdGenerator (next prefixed ID), PasswordUtil, SessionManager
+                        (current logged-in user), Validator (empty/email/number/etc).
+  src/ui/common/        Shared Swing base: LoginFrame, RegisterFrame, BaseDashboard
+                        (menu shell + logout), ProfilePanel, UIHelper (dialogs, styles),
+                        ReportTablePanel (report table + export).
+  src/ui/manager/       Event Manager screens only.
+  src/ui/organiser/     Event Organiser screens only.
+  src/ui/participant/   Participant screens only.
+  src/ui/venue/         Venue Officer screens only.
+  src/ui/finance/       Finance Officer screens only.
+  src/Main.java         Entry point: builds ServiceFactory, opens LoginFrame on the EDT.
+
+  RULE: UI panels may ONLY call public service methods and display results/errors.
+  They must not read/write .txt files, must not compute business rules themselves,
+  and must not edit classes outside their own assigned files.
+
+1.2 TEAM DIVISION OF WORK AND FILE OWNERSHIP
+--------------------------------------------
+  Every file has exactly ONE owner. If you need a change in someone else's file, ask
+  the owner to make it; do not edit it yourself. This prevents git conflicts and
+  duplicate/inconsistent code.
+
+  KUN - Core/shared layer + Finance Officer
+    Owner of all SHARED files (other members must NOT edit these, only call them):
+      - src/util/* (all 6 util classes)
+      - src/exception/* (all exception classes)
+      - src/model/Storable.java
+      - src/repository/FileRepository.java
+      - src/Main.java
+      - src/service/ServiceFactory.java
+      - src/service/Reportable.java, src/service/ReportService.java
+      - src/service/AuthService.java, src/repository/UserRepository.java
+      - src/model/User.java, src/model/EventManager.java, src/model/EventOrganiser.java,
+        src/model/Participant.java, src/model/VenueOfficer.java, src/model/FinanceOfficer.java
+      - src/model/enums/Role.java
+      - src/ui/common/* (LoginFrame, RegisterFrame, BaseDashboard, ProfilePanel,
+        UIHelper, ReportTablePanel)
+    Finance Officer domain:
+      - src/model/Payment.java, src/model/enums/PaymentStatus.java,
+        src/model/enums/PaymentMethod.java
+      - src/repository/PaymentRepository.java
+      - src/service/PaymentService.java
+      - src/ui/finance/* and src/ui/finance/FinanceDashboard.java
+      - data/payments.txt
+
+  NAVIN & WEN - 2-person group: Event Manager + Event Organiser + Participant
+    They own the Manager/Organiser/Participant domain files below. To avoid colliding
+    with each other, they should agree an internal split before coding, e.g.:
+      Navin: Event Manager files (UserService/CategoryService/Policy + manager UI)
+      Wen  : Event Organiser + Participant files (Event/Registration/Attendance/
+             Feedback/Announcement + organiser/participant UI)
+    (Or swap; but each file must still have ONE owner inside the pair.)
+
+    Manager domain:
+      - src/model/EventCategory.java, src/model/Policy.java
+      - src/repository/CategoryRepository.java, src/repository/PolicyRepository.java
+      - src/service/CategoryService.java, src/service/UserService.java
+      - src/ui/manager/* (ManagerDashboard, OrganiserAccountPanel, ProposalReviewPanel,
+        CategoryPolicyPanel, EventSummaryPanel)
+      - data/categories.txt, data/policies.txt
+
+    Organiser + Participant domain:
+      - src/model/Event.java, src/model/Announcement.java, src/model/Registration.java,
+        src/model/Feedback.java, src/model/AttendanceRecord.java
+      - src/model/enums/EventStatus.java, src/model/enums/RegistrationOpen.java,
+        src/model/enums/RegistrationStatus.java, src/model/enums/AttendanceStatus.java,
+        src/model/enums/Rating.java
+      - src/repository/EventRepository.java, src/repository/AnnouncementRepository.java,
+        src/repository/RegistrationRepository.java, src/repository/FeedbackRepository.java,
+        src/repository/AttendanceRepository.java
+      - src/service/EventService.java, src/service/AnnouncementService.java,
+        src/service/RegistrationService.java, src/service/FeedbackService.java,
+        src/service/AttendanceService.java
+      - src/ui/organiser/* and src/ui/participant/* (including both dashboards)
+      - data/events.txt, data/registrations.txt, data/attendance.txt, data/feedback.txt,
+        data/announcements.txt
+
+  QI - Venue Officer
+    Venue Officer domain:
+      - src/model/Venue.java, src/model/VenueBooking.java
+      - src/model/enums/VenueStatus.java, src/model/enums/BookingStatus.java
+      - src/repository/VenueRepository.java, src/repository/VenueBookingRepository.java
+      - src/service/VenueService.java
+      - src/ui/venue/* (VenueOfficerDashboard, VenueManagementPanel, BookingRequestPanel,
+        VenueSchedulePanel, UtilisationPanel)
+      - data/venues.txt, data/venue_bookings.txt
+
+  CROSS-DOMAIN RULES:
+    - A role's UI may call services owned by other members (e.g. Manager's
+      ProposalReviewPanel calls EventService.approveEvent()). Call the public method;
+      do NOT edit that service file. If the method is missing or needs a new signature,
+      ask the owner to add it.
+    - All services/repositories are created once in ServiceFactory (Kun's file).
+      When a new service is finished, tell Kun so Kun wires it in. Never edit
+      ServiceFactory yourself.
+    - Shared enum/model changes: ask the owner (e.g. EventStatus belongs to the
+      Organiser group, VenueStatus to Qi, Payment enums to Kun).
+    - Data files are owned in the same way (see lists above). Do not commit test-time
+      changes to another person's .txt file.
+    - Test your own files by compiling (compile_and_run.bat / javac). Do not leave
+      compile errors for others.
+    - The order of work: Kun finishes util + FileRepository + Storable + SessionManager
+      + ServiceFactory skeleton + common UI first; then each owner implements their
+      repository -> service -> UI.
+
 2. HOW TO RUN
 -------------
   Command line (JDK 17 or newer):
