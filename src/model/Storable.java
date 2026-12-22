@@ -2,9 +2,12 @@ package model;
 
 /**
  * Contract for every entity that is saved to a .txt file.
+ * Each entity class must also provide:
+ *   public static X fromFileString(String line)
+ * Fields are separated by "|" and FileUtil.toField/fromField handle the "-" null value.
  */
 public interface Storable {
-    String toFileString();
+    String getId();
 
-    // TODO: decide how each entity is rebuilt from a line (e.g. a static fromFileString(String line) in each class).
+    String toFileString();
 }
