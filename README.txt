@@ -37,7 +37,7 @@ and all business / design rules that the implementation must follow.
                         Services must check the logged-in user's role via SessionManager.
   src/util/             Shared helpers used by everyone: DateTimeUtil (parse/format),
                         FileUtil (paths, missing file, atomic write, forbidden "|"),
-                        IdGenerator (next prefixed ID), PasswordUtil, SessionManager
+                        IdGenerator (next prefixed ID), SessionManager
                         (current logged-in user), Validator (empty/email/number/etc).
   src/ui/common/        Shared Swing base: LoginFrame, RegisterFrame, BaseDashboard
                         (menu shell + logout), ProfilePanel, UIHelper (dialogs, styles),
@@ -61,7 +61,7 @@ and all business / design rules that the implementation must follow.
 
   KUN - Core/shared layer + Finance Officer
     Owner of all SHARED files (other members must NOT edit these, only call them):
-      - src/util/* (all 6 util classes)
+      - src/util/* (all 5 util classes)
       - src/exception/* (all exception classes)
       - src/model/Storable.java
       - src/repository/FileRepository.java
@@ -141,6 +141,55 @@ and all business / design rules that the implementation must follow.
     - The order of work: Kun finishes util + FileRepository + Storable + SessionManager
       + ServiceFactory skeleton + common UI first; then each owner implements their
       repository -> service -> UI.
+
+1.3 SHARED LAYER API (already implemented - use it, do not rewrite it)
+----------------------------------------------------------------------
+  A) Repository: extend FileRepository<T> and configure it in the constructor:
+       public EventRepository() {
+           super("events.txt", Event::fromFileString, Event::toFileString, Event::getId);
+       }
+     Ready methods (all throw DataAccessException):
+       loadAll(), saveAll(List<T>), findById(id), existsById(id), findBy(predicate),
+       add(item), update(item), delete(id), findAllIds(), nextId(prefix)
+       (nextId(prefix) reads the file IDs and returns the next ID, e.g. E013).
+     Tip: a concrete repository can add a no-arg nextId(), e.g.
+       public String nextId() { return nextId(IdGenerator.PREFIX_EVENT); }
+     Missing file = empty list; malformed line = DataAccessException; each change saves
+     to the .txt file immediately using FileUtil.writeLines (atomic temp + replace).
+     Entity classes implement model.Storable (getId(), toFileString()) and provide
+     static X fromFileString(String line); use FileUtil.splitLine, FileUtil.toField,
+     FileUtil.fromField for "|" fields and "-" nulls.
+
+  B) Services: ServiceFactory.getInstance().getXxxService() / getXxxRepository().
+     AuthService constructor takes UserRepository (already wired in ServiceFactory).
+     Services must throw the existing exception classes (CEVMSException subclasses);
+     use SessionManager.requireLogin()/requireRole(...) for role checks.
+     Other services are still no-arg stubs - tell Kun when a service needs repository
+     injection so Kun updates ServiceFactory.
+
+  C) util helpers:
+       DateTimeUtil : parseDate, parseTime, parseDateTime, formatDate, formatTime,
+                      today(), isPast, isPastDate, daysBetween, isBeforeDeadline
+       Validator    : requireNonEmpty, requireText (also rejects "|" and line breaks),
+                      optionalText, requireEmail, parseInt, parseAmount, requireRating
+       IdGenerator  : nextId(prefix, ids); PREFIX_* constants
+       SessionManager: getCurrentUser, setCurrentUser, logout, isLoggedIn,
+                      requireLogin, requireRole
+       FileUtil     : dataPath, readLines, writeLines, splitLine, toField, fromField
+
+  D) UI shared components:
+       UIHelper         : PRIMARY/BACKGROUND/DANGER colours, fonts, createButton,
+                          createPrimaryButton, styleTable, showInfo/showWarning/
+                          showError/confirm, styleCard
+       BaseDashboard    : abstract JFrame shell; Home + My Profile tabs + logout button
+                          are added automatically. Subclass dashboards call
+                          addTab("Title", new XxxPanel()) in their constructor.
+       LoginFrame       : login form; opens the dashboard matching the user's role.
+       RegisterFrame    : participant self-registration.
+       ProfilePanel     : shared profile + change password panel (no-arg constructor).
+       ReportTablePanel : table with setData(List<String[]>), setRows(List<Object[]>),
+                          addRow, clear, getTable, getSelectedRowIndex,
+                          getSelectedValue(column).
 
 2. HOW TO RUN
 -------------
@@ -317,8 +366,8 @@ and all business / design rules that the implementation must follow.
         Participant = own profile/registrations/payments(non-free)/feedback; Venue Officer =
         venues/bookings/schedules/utilisation; Finance Officer = fees/payment verification/
         refunds/financial summaries.
-  (R14) Password: login compares stored password (plain in dummy data); if PasswordUtil
-        hashing is enabled, keep the file format compatible (hash string in password field).
+  (R14) Password: passwords are stored and compared as plain text in users.txt
+        (no password hashing in this project).
   (R15) Owner checks: an organiser can only edit/view their own events; a participant can
         only view/withdraw their own registrations; announcements authored by the event's
         organiser and visible to participants of that event.
