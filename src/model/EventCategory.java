@@ -1,10 +1,12 @@
 package model;
 
+import util.FileUtil;
+
 /**
  * Event category entity (name, description, default max capacity).
  * TODO: private fields, constructor, getters/setters, implements Storable.
  */
-public class EventCategory {
+public class EventCategory implements Storable {
     private String id;
     private String name;
     private String description;
@@ -17,6 +19,7 @@ public class EventCategory {
         this.maxCapacity = maxCapacity;
     }
 
+    @Override
     public String getId() {
         return id;
     }
@@ -43,5 +46,14 @@ public class EventCategory {
 
     public void setMaxCapacity(int maxCapacity) {
         this.maxCapacity = maxCapacity;
+    }
+
+    @Override
+    public String toFileString() {
+        return FileUtil.joinFields(
+                id,
+                name,
+                FileUtil.toField(description),
+                String.valueOf(maxCapacity));
     }
 }
