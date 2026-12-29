@@ -31,6 +31,7 @@ public class ReportTablePanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         setBackground(UIHelper.BACKGROUND);
 
+        // Setup table title
         if (title != null && !title.isBlank()) {
             JLabel titleLabel = new JLabel(title);
             titleLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
@@ -38,10 +39,10 @@ public class ReportTablePanel extends JPanel {
         }
 
         String[] safeColumns = columns == null ? new String[0] : columns;
-        model = new DefaultTableModel(safeColumns, 0) {
+        model = new DefaultTableModel(safeColumns, 0) {// column name and initial row = 0 (row will add later)
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false;
+                return false; // cannot edit directly, only edit in detailpanel
             }
         };
         table = new JTable(model);
@@ -51,7 +52,7 @@ public class ReportTablePanel extends JPanel {
         add(new JScrollPane(table), BorderLayout.CENTER);
     }
 
-    public void setData(List<String[]> rows) {
+    public void setData(List<String[]> rows) { // For RowLoader
         model.setRowCount(0);
         if (rows == null) {
             return;
@@ -63,7 +64,7 @@ public class ReportTablePanel extends JPanel {
         }
     }
 
-    public void setRows(List<Object[]> rows) {
+    public void setRows(List<Object[]> rows) { // normally wont use this, cuz if follow DetialTablePanel RowLoader only return String array
         model.setRowCount(0);
         if (rows == null) {
             return;
@@ -76,7 +77,7 @@ public class ReportTablePanel extends JPanel {
     }
 
     public void addRow(Object... row) {
-        model.addRow(row);
+        model.addRow(row); // auto convert by toString() when display by JTable
     }
 
     public void clear() {

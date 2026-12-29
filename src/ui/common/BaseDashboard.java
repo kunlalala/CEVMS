@@ -28,8 +28,8 @@ public abstract class BaseDashboard extends JFrame {
     protected final User currentUser;
     protected final JTabbedPane tabbedPane;
 
-    protected BaseDashboard() {
-        this(SessionManager.getCurrentUser());
+    protected BaseDashboard() { // default constructor for child
+        this(SessionManager.getCurrentUser()); // constructor chaining (User)
     }
 
     protected BaseDashboard(User user) {

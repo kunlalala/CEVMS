@@ -27,7 +27,7 @@ import java.awt.Insets;
  */
 public class LoginFrame extends JFrame {
 
-    private final JTextField emailField = new JTextField(22);
+    private final JTextField emailField = new JTextField(22); // 22 means input box size 22 (only affect UI, still can input more then 22 char)
     private final JPasswordField passwordField = new JPasswordField(22);
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.CENTER);
 
@@ -36,11 +36,11 @@ public class LoginFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(460, 340);
         setMinimumSize(new Dimension(420, 320));
-        setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
+        setLocationRelativeTo(null); // display centre (default is 0,0 top left)
+        setLayout(new BorderLayout()); // a layout display component with (North, West, East, South, Center)
 
         JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(UIHelper.PRIMARY);
+        header.setBackground(UIHelper.PRIMARY); // set color
         header.setBorder(BorderFactory.createEmptyBorder(18, 16, 18, 16));
         JLabel title = new JLabel("CEVMS Login", SwingConstants.CENTER);
         title.setForeground(Color.WHITE);
@@ -50,7 +50,7 @@ public class LoginFrame extends JFrame {
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setBorder(BorderFactory.createEmptyBorder(20, 30, 10, 30));
-        GridBagConstraints gbc = new GridBagConstraints();
+        GridBagConstraints gbc = new GridBagConstraints(); // gridbaglayout setting
         gbc.insets = new Insets(6, 6, 6, 6);
         gbc.anchor = GridBagConstraints.WEST;
 
@@ -112,9 +112,9 @@ public class LoginFrame extends JFrame {
             case PARTICIPANT -> dashboard = new ui.participant.ParticipantDashboard();
             case VENUE_OFFICER -> dashboard = new ui.venue.VenueOfficerDashboard();
             case FINANCE_OFFICER -> dashboard = new ui.finance.FinanceDashboard();
-            default -> throw new IllegalStateException("Unsupported role: " + user.getRole());
+            default -> throw new IllegalStateException("Unsupported role: " + user.getRole()); // system bug, runtime error no need throws, no need to display in UI, only show in terminal 
         }
-        dispose();
+        dispose(); //close login frame
         dashboard.setVisible(true);
     }
 }
