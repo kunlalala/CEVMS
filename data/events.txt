@@ -1,5 +1,5 @@
 E001|Java Workshop for Beginners|Hands-on introduction to Java programming|C001|2027-03-10|09:00|12:00|20.00|40|U002|APPROVED|Approved. Good proposal.|OPEN
-E002|Career Talk: Careers in AI|Industry speakers share AI career paths|C002|2027-03-15|14:00|16:00|0.00|250|U003|APPROVED|Approved.|OPEN
+E002|Career Talk: Careers in AI|Industry speakers share AI career paths|C002|2027-03-15|14:00|16:00|2.00|250|U003|APPROVED|Approved.|OPEN
 E003|Inter-Varsity Hackathon|Full-day coding competition|C003|2027-04-05|09:00|18:00|50.00|60|U002|APPROVED|Approved.|OPEN
 E004|Python Data Workshop|Data analysis with Python and pandas|C001|2027-03-10|10:00|13:00|25.00|3|U003|APPROVED|Approved. Small group session.|OPEN
 E005|Tech Exhibition 2027|Student project showcase|C004|2027-05-20|10:00|17:00|5.00|400|U002|SUBMITTED|-|CLOSED

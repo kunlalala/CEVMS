@@ -62,13 +62,13 @@ public class ServiceFactory {
         eventService = new EventService();
         venueService = new VenueService();
         registrationService = new RegistrationService();
-        paymentService = new PaymentService();
+        paymentService = new PaymentService(paymentRepository, userRepository, eventRepository, registrationRepository);
         attendanceService = new AttendanceService();
         feedbackService = new FeedbackService();
         announcementService = new AnnouncementService();
         categoryService = new CategoryService();
         userService = new UserService();
-        reportService = new ReportService();
+        reportService = new ReportService(paymentService);
     }
 
     // Sync method, only one thread can enter each times (safety)
