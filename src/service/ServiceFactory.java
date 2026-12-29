@@ -62,7 +62,7 @@ public class ServiceFactory {
         eventService = new EventService();
         venueService = new VenueService();
         registrationService = new RegistrationService();
-        paymentService = new PaymentService(paymentRepository, userRepository);
+        paymentService = new PaymentService(paymentRepository, userRepository, eventRepository, registrationRepository);
         attendanceService = new AttendanceService();
         feedbackService = new FeedbackService();
         announcementService = new AnnouncementService();

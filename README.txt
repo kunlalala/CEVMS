@@ -193,8 +193,9 @@ and all business / design rules that the implementation must follow.
            updatePaymentRemarks(paymentId, remarks), getPaymentStatusForFinance(paymentId),
            getRefundDueReason(paymentId)
          ReportService implements Reportable using PaymentService.generateFinancialSummaryRows().
-       - PaymentService currently reads events/registrations through service/FinanceLookup
-         (temporary bridge until Event/Registration models + repositories are merged).
+       - PaymentService reads events/registrations through EventRepository and
+         RegistrationRepository (EventRepository and RegistrationRepository now configured;
+         other members may add more methods to them as needed).
 
   D) UI shared components:
        UIHelper         : PRIMARY/BACKGROUND/DANGER colours, fonts, createButton,

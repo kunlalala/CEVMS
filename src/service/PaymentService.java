@@ -2,16 +2,19 @@ package service;
 
 import exception.AuthenticationException;
 import exception.CEVMSException;
-import exception.DataAccessException;
 import exception.InvalidEventStateException;
 import exception.ValidationException;
+import model.Event;
 import model.Payment;
+import model.Registration;
 import model.User;
 import model.enums.PaymentMethod;
 import model.enums.PaymentStatus;
 import model.enums.RegistrationStatus;
 import model.enums.Role;
+import repository.EventRepository;
 import repository.PaymentRepository;
+import repository.RegistrationRepository;
 import repository.UserRepository;
 import util.SessionManager;
 import util.Validator;
@@ -54,11 +57,17 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
-    private final FinanceLookup lookup = new FinanceLookup();
+    private final EventRepository eventRepository;
+    private final RegistrationRepository registrationRepository;
 
-    public PaymentService(PaymentRepository paymentRepository, UserRepository userRepository) {
+    public PaymentService(PaymentRepository paymentRepository,
+                          UserRepository userRepository,
+                          EventRepository eventRepository,
+                          RegistrationRepository registrationRepository) {
         this.paymentRepository = paymentRepository;
         this.userRepository = userRepository;
+        this.eventRepository = eventRepository;
+        this.registrationRepository = registrationRepository;
     }
 
     // ---------------------------------------------------------------------
@@ -68,7 +77,8 @@ public class PaymentService {
     /**
      * submit a payment for a paid event registration.
      */
-    public Payment submitPayment(String registrationId, double amount, PaymentMethod method, String referenceNo) throws CEVMSException {
+    public Payment submitPayment(String registrationId, double amount, PaymentMethod method, String referenceNo)
+            throws CEVMSException {
         User user = SessionManager.requireRole(Role.PARTICIPANT);
         Validator.requireNonEmpty(registrationId, "Registration ID");
         if (method == null) {
@@ -76,8 +86,7 @@ public class PaymentService {
         }
         String cleanReference = Validator.requireText(referenceNo, "Reference number");
 
-        Map<String, FinanceLookup.RegistrationInfo> registrations = lookup.loadRegistrations();
-        FinanceLookup.RegistrationInfo registration = registrations.get(registrationId);
+        Registration registration = registrationRepository.findById(registrationId);
         if (registration == null) {
             throw new ValidationException("Registration not found.");
         }
@@ -88,7 +97,7 @@ public class PaymentService {
             throw new InvalidEventStateException("Only REGISTERED registrations can make a payment.");
         }
 
-        FinanceLookup.EventInfo event = lookup.loadEvents().get(registration.getEventId());
+        Event event = eventRepository.findById(registration.getEventId());
         if (event == null) {
             throw new ValidationException("The event for this registration was not found.");
         }
@@ -133,7 +142,7 @@ public class PaymentService {
      */
     public PaymentStatus getPaymentStatus(String registrationId) throws CEVMSException {
         User user = SessionManager.requireLogin();
-        FinanceLookup.RegistrationInfo registration = lookup.loadRegistrations().get(registrationId);
+        Registration registration = registrationRepository.findById(registrationId);
         if (registration == null) {
             throw new ValidationException("Registration not found.");
         }
@@ -146,7 +155,7 @@ public class PaymentService {
 
     public List<Payment> getPaymentsByRegistration(String registrationId) throws CEVMSException {
         User user = SessionManager.requireLogin();
-        FinanceLookup.RegistrationInfo registration = lookup.loadRegistrations().get(registrationId);
+        Registration registration = registrationRepository.findById(registrationId);
         if (registration == null) {
             throw new ValidationException("Registration not found.");
         }
@@ -161,7 +170,7 @@ public class PaymentService {
     // ---------------------------------------------------------------------
 
     /**
-     * Verifies(approve) a PENDING payment.
+     * R6: Finance Officer verifies a PENDING payment.
      */
     public Payment verifyPayment(String paymentId, String remarks) throws CEVMSException {
         User finance = SessionManager.requireRole(Role.FINANCE_OFFICER);
@@ -178,7 +187,7 @@ public class PaymentService {
     }
 
     /**
-     * Finance Officer rejects a PENDING payment with a reason.
+     * R6: Finance Officer rejects a PENDING payment with a reason.
      */
     public Payment rejectPayment(String paymentId, String remarks) throws CEVMSException {
         User finance = SessionManager.requireRole(Role.FINANCE_OFFICER);
@@ -195,7 +204,7 @@ public class PaymentService {
     }
 
     /**
-     * process a full refund for a VERIFIED payment whose registration is
+     * R7/D8: process a full refund for a VERIFIED payment whose registration is
      * WITHDRAWN or whose event is CANCELLED.
      */
     public Payment processRefund(String paymentId, String remarks) throws CEVMSException {
@@ -230,23 +239,19 @@ public class PaymentService {
         if (statusFilter != null && !statusFilter.isBlank() && !"ALL".equalsIgnoreCase(statusFilter)) {
             filter = PaymentStatus.valueOf(statusFilter.trim());
         }
-        Map<String, FinanceLookup.RegistrationInfo> registrations = lookup.loadRegistrations();
-        Map<String, FinanceLookup.EventInfo> events = lookup.loadEvents();
+        Map<String, Registration> registrations = loadRegistrationsMap();
+        Map<String, Event> events = loadEventsMap();
 
         List<String[]> rows = new ArrayList<>();
-
-        // Load all payments and sort them by ID in ascending order (null IDs first)
-        // Sort by ID so the rows are displayed in a consistent order
         List<Payment> payments = paymentRepository.loadAll();
         payments.sort(Comparator.comparing(Payment::getId, Comparator.nullsFirst(Comparator.naturalOrder())));
-
         for (Payment payment : payments) {
             if (filter != null && payment.getStatus() != filter) {
                 continue;
             }
-            FinanceLookup.RegistrationInfo registration = registrations.get(payment.getRegistrationId());
+            Registration registration = registrations.get(payment.getRegistrationId());
             String eventId = registration == null ? null : registration.getEventId();
-            FinanceLookup.EventInfo event = eventId == null ? null : events.get(eventId);
+            Event event = eventId == null ? null : events.get(eventId);
             rows.add(new String[]{
                     safe(payment.getId()),
                     safe(payment.getRegistrationId()),
@@ -266,12 +271,12 @@ public class PaymentService {
     }
 
     /**
-     * rows of VERIFIED payments that are due for a full refund.
+     * D8: rows of VERIFIED payments that are due for a full refund.
      */
     public List<String[]> getRefundDueRows() throws CEVMSException {
         SessionManager.requireRole(Role.FINANCE_OFFICER);
-        Map<String, FinanceLookup.RegistrationInfo> registrations = lookup.loadRegistrations();
-        Map<String, FinanceLookup.EventInfo> events = lookup.loadEvents();
+        Map<String, Registration> registrations = loadRegistrationsMap();
+        Map<String, Event> events = loadEventsMap();
 
         List<String[]> rows = new ArrayList<>();
         List<Payment> payments = paymentRepository.loadAll();
@@ -281,9 +286,9 @@ public class PaymentService {
             if (reason == null) {
                 continue;
             }
-            FinanceLookup.RegistrationInfo registration = registrations.get(payment.getRegistrationId());
+            Registration registration = registrations.get(payment.getRegistrationId());
             String eventId = registration == null ? null : registration.getEventId();
-            FinanceLookup.EventInfo event = eventId == null ? null : events.get(eventId);
+            Event event = eventId == null ? null : events.get(eventId);
             rows.add(new String[]{
                     safe(payment.getId()),
                     safe(payment.getRegistrationId()),
@@ -299,16 +304,16 @@ public class PaymentService {
     }
 
     // ---------------------------------------------------------------------
-    // Fee management 
+    // Fee management (R12)
     // ---------------------------------------------------------------------
 
     public List<String[]> getFeeManagementRows() throws CEVMSException {
         SessionManager.requireRole(Role.FINANCE_OFFICER);
-        Map<String, FinanceLookup.EventInfo> events = lookup.loadEvents();
-        Map<String, FinanceLookup.RegistrationInfo> registrations = lookup.loadRegistrations();
+        Map<String, Event> events = loadEventsMap();
+        Map<String, Registration> registrations = loadRegistrationsMap();
 
         List<String[]> rows = new ArrayList<>();
-        for (FinanceLookup.EventInfo event : events.values()) {
+        for (Event event : events.values()) {
             long registered = registrations.values().stream()
                     .filter(r -> event.getId().equals(r.getEventId()) && r.getStatus() == RegistrationStatus.REGISTERED)
                     .count();
@@ -326,15 +331,12 @@ public class PaymentService {
     }
 
     /**
-     * Finance may edit an event's fee only while the event is not COMPLETED and has
-     * no PENDING or VERIFIED payments. Fee cannot be negative.
-     *
-     * @return null when the fee is editable, otherwise the reason it is blocked.
+     * R12: returns null when the fee is editable, otherwise the reason it is blocked.
      */
     public String getFeeEditBlockReason(String eventId) throws CEVMSException {
         SessionManager.requireRole(Role.FINANCE_OFFICER);
         Validator.requireNonEmpty(eventId, "Event ID");
-        FinanceLookup.EventInfo event = lookup.loadEvents().get(eventId);
+        Event event = eventRepository.findById(eventId);
         if (event == null) {
             throw new ValidationException("Event not found.");
         }
@@ -347,6 +349,10 @@ public class PaymentService {
         return null;
     }
 
+    /**
+     * Finance may edit an event's fee only while the event is not COMPLETED and has
+     * no PENDING or VERIFIED payments. Fee cannot be negative.
+     */
     public void updateEventFee(String eventId, double newFee) throws CEVMSException {
         SessionManager.requireRole(Role.FINANCE_OFFICER);
         Validator.requireNonEmpty(eventId, "Event ID");
@@ -357,18 +363,14 @@ public class PaymentService {
         if (blockReason != null) {
             throw new InvalidEventStateException(blockReason);
         }
-        lookup.updateEventFee(eventId, newFee);
+        Event event = eventRepository.findById(eventId);
+        event.setFee(newFee);
+        eventRepository.update(event);
     }
 
-    /**
-     * only when event have payment with PENDING or VERIFIED status
-     * @param eventId
-     * @return boolean
-     * @throws DataAccessException
-     */
-    private boolean hasActivePayments(String eventId) throws DataAccessException {
+    private boolean hasActivePayments(String eventId) throws CEVMSException {
         Set<String> eventRegistrationIds = new LinkedHashSet<>();
-        for (FinanceLookup.RegistrationInfo registration : lookup.loadRegistrations().values()) {
+        for (Registration registration : registrationRepository.loadAll()) {
             if (eventId.equals(registration.getEventId())) {
                 eventRegistrationIds.add(registration.getId());
             }
@@ -383,7 +385,6 @@ public class PaymentService {
     }
 
     /**
-     * only PENDING payment can edit remarks
      * @return null when the payment remarks are editable (PENDING), otherwise the reason.
      */
     public String getPaymentRemarksEditBlockReason(String paymentId) throws CEVMSException {
@@ -419,7 +420,7 @@ public class PaymentService {
     }
 
     /**
-     * Finance Officer reads the refund reason for a payment, or null if not due.
+     * Finance Officer reads the refund reason (D8) for a payment, or null if not due.
      */
     public String getRefundDueReason(String paymentId) throws CEVMSException {
         SessionManager.requireRole(Role.FINANCE_OFFICER);
@@ -435,8 +436,8 @@ public class PaymentService {
      */
     public List<String[]> generateFinancialSummaryRows() throws CEVMSException {
         SessionManager.requireRole(Role.FINANCE_OFFICER);
-        Map<String, FinanceLookup.EventInfo> events = lookup.loadEvents();
-        Map<String, FinanceLookup.RegistrationInfo> registrations = lookup.loadRegistrations();
+        Map<String, Event> events = loadEventsMap();
+        Map<String, Registration> registrations = loadRegistrationsMap();
         List<Payment> payments = paymentRepository.loadAll();
 
         double totalVerified = 0;
@@ -446,10 +447,10 @@ public class PaymentService {
         int totalRegistered = 0;
 
         List<String[]> rows = new ArrayList<>();
-        for (FinanceLookup.EventInfo event : events.values()) {
-            List<FinanceLookup.RegistrationInfo> eventRegistrations = new ArrayList<>();
+        for (Event event : events.values()) {
+            List<Registration> eventRegistrations = new ArrayList<>();
             Set<String> registrationIds = new LinkedHashSet<>();
-            for (FinanceLookup.RegistrationInfo registration : registrations.values()) {
+            for (Registration registration : registrations.values()) {
                 if (event.getId().equals(registration.getEventId())) {
                     eventRegistrations.add(registration);
                     registrationIds.add(registration.getId());
@@ -469,7 +470,7 @@ public class PaymentService {
 
             int registeredCount = 0;
             double outstanding = 0;
-            for (FinanceLookup.RegistrationInfo registration : eventRegistrations) {
+            for (Registration registration : eventRegistrations) {
                 if (registration.getStatus() != RegistrationStatus.REGISTERED) {
                     continue;
                 }
@@ -525,25 +526,37 @@ public class PaymentService {
         return payment;
     }
 
-    private String getRefundReason(Payment payment) throws DataAccessException {
-        return getRefundReason(payment, lookup.loadRegistrations(), lookup.loadEvents());
+    private Map<String, Event> loadEventsMap() throws CEVMSException {
+        Map<String, Event> map = new LinkedHashMap<>();
+        for (Event event : eventRepository.loadAll()) {
+            map.put(event.getId(), event);
+        }
+        return map;
     }
 
-    /**
-     * Event Cancelled or Withdrawal by user
-     *  
-     * */ 
+    private Map<String, Registration> loadRegistrationsMap() throws CEVMSException {
+        Map<String, Registration> map = new LinkedHashMap<>();
+        for (Registration registration : registrationRepository.loadAll()) {
+            map.put(registration.getId(), registration);
+        }
+        return map;
+    }
+
+    private String getRefundReason(Payment payment) throws CEVMSException {
+        return getRefundReason(payment, loadRegistrationsMap(), loadEventsMap());
+    }
+
     private String getRefundReason(Payment payment,
-                                   Map<String, FinanceLookup.RegistrationInfo> registrations,
-                                   Map<String, FinanceLookup.EventInfo> events) {
+                                   Map<String, Registration> registrations,
+                                   Map<String, Event> events) {
         if (payment.getStatus() != PaymentStatus.VERIFIED) {
             return null;
         }
-        FinanceLookup.RegistrationInfo registration = registrations.get(payment.getRegistrationId());
+        Registration registration = registrations.get(payment.getRegistrationId());
         if (registration == null) {
             return null;
         }
-        FinanceLookup.EventInfo event = events.get(registration.getEventId());
+        Event event = events.get(registration.getEventId());
         if (event != null && event.isCancelled()) {
             return "Event cancelled";
         }
@@ -553,7 +566,7 @@ public class PaymentService {
         return null;
     }
 
-    private String participantName(String participantId) throws DataAccessException {
+    private String participantName(String participantId) throws CEVMSException {
         if (participantId == null) {
             return "";
         }
