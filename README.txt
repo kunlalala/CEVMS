@@ -41,7 +41,8 @@ and all business / design rules that the implementation must follow.
                         (current logged-in user), Validator (empty/email/number/etc).
   src/ui/common/        Shared Swing base: LoginFrame, RegisterFrame, BaseDashboard
                         (menu shell + logout), ProfilePanel, UIHelper (dialogs, styles),
-                        ReportTablePanel (report table + export).
+                        ReportTablePanel (simple table), DetailTablePanel + DetailField
+                        (table + details panel with editable/blocked fields).
   src/ui/manager/       Event Manager screens only.
   src/ui/organiser/     Event Organiser screens only.
   src/ui/participant/   Participant screens only.
@@ -73,7 +74,7 @@ and all business / design rules that the implementation must follow.
         src/model/Participant.java, src/model/VenueOfficer.java, src/model/FinanceOfficer.java
       - src/model/enums/Role.java
       - src/ui/common/* (LoginFrame, RegisterFrame, BaseDashboard, ProfilePanel,
-        UIHelper, ReportTablePanel)
+        UIHelper, ReportTablePanel, DetailTablePanel, DetailField)
     Finance Officer domain:
       - src/model/Payment.java, src/model/enums/PaymentStatus.java,
         src/model/enums/PaymentMethod.java
@@ -107,6 +108,18 @@ and all business / design rules that the implementation must follow.
       - src/repository/EventRepository.java, src/repository/AnnouncementRepository.java,
         src/repository/RegistrationRepository.java, src/repository/FeedbackRepository.java,
         src/repository/AttendanceRepository.java
+      NOTE: Event.java, Registration.java, EventRepository.java and RegistrationRepository.java
+      already contain a MINIMAL working implementation written by Kun (reads/writes the full
+      data-file format and repo nextId()) because Finance needed them. The Organiser/
+      Participant owner should EXTEND these files, not rewrite them. Keep these methods
+      working because Finance's PaymentService calls them:
+        EventRepository / RegistrationRepository: loadAll(), findById(id), update(item)
+        Event: getId, getTitle, getDate, getFee, setFee, getStatus,
+               isCancelled(), isCompleted(), fromFileString/toFileString
+        Registration: getEventId, getParticipantId, getStatus, isWithdrawn,
+               fromFileString/toFileString
+      You may add more fields/methods, but keep the 13-column events and 5-column
+      registrations file formats unchanged.
       - src/service/EventService.java, src/service/AnnouncementService.java,
         src/service/RegistrationService.java, src/service/FeedbackService.java,
         src/service/AttendanceService.java
@@ -161,11 +174,14 @@ and all business / design rules that the implementation must follow.
      FileUtil.fromField for "|" fields and "-" nulls.
 
   B) Services: ServiceFactory.getInstance().getXxxService() / getXxxRepository().
-     AuthService constructor takes UserRepository (already wired in ServiceFactory).
+     Current ServiceFactory wiring:
+       AuthService(userRepository)
+       PaymentService(paymentRepository, userRepository, eventRepository, registrationRepository)
+       ReportService(paymentService)
+       other services are still no-arg stubs until their owner implements them.
      Services must throw the existing exception classes (CEVMSException subclasses);
      use SessionManager.requireLogin()/requireRole(...) for role checks.
-     Other services are still no-arg stubs - tell Kun when a service needs repository
-     injection so Kun updates ServiceFactory.
+     Other services are still no-arg stubs.
 
   C) util helpers:
        DateTimeUtil : parseDate, parseTime, parseDateTime, formatDate, formatTime,
@@ -231,6 +247,33 @@ and all business / design rules that the implementation must follow.
                             * closing/switching/filtering with unsaved changes asks to confirm
                             * Refresh button (and optional filter combo) are built into the panel
                           Example (Finance): src/ui/finance/FeeManagementPanel.java
+
+1.4 CURRENT IMPLEMENTATION STATUS (updated by Kun)
+--------------------------------------------------
+  DONE (shared layer by Kun - use it, do not rewrite):
+    - src/util/*, src/exception/*, Storable, FileRepository, UserRepository, User + 5 roles
+    - AuthService, LoginFrame, RegisterFrame, BaseDashboard, ProfilePanel, UIHelper,
+      ReportTablePanel, DetailField, DetailTablePanel, Main.java
+    - Reportable interface (getReportTitle, getColumnHeaders, generateRows)
+  DONE (Finance domain by Kun):
+    - Payment, PaymentStatus, PaymentMethod, PaymentRepository, PaymentService,
+      src/ui/finance/* (FinanceDashboard + 4 panels), ReportService (financial summary)
+    - Minimal Event, Registration, EventRepository, RegistrationRepository (see 1.2 NOTE)
+  PENDING (not implemented yet - owners must implement):
+    - Navin: EventCategory, Policy, CategoryRepository, PolicyRepository,
+      CategoryService, UserService, src/ui/manager/* (ManagerDashboard)
+    - Wen/Navin: Announcement, Feedback, AttendanceRecord, their repositories,
+      EventService, RegistrationService, FeedbackService, AnnouncementService,
+      AttendanceService, src/ui/organiser/*, src/ui/participant/*
+    - Qi: Venue, VenueBooking, VenueStatus, BookingStatus, VenueRepository,
+      VenueBookingRepository, VenueService, src/ui/venue/*
+  ALREADY IMPLEMENTED BUT MUST BE USED BY OTHERS:
+    - Participant UI: PaymentService.submitPayment / getPaymentStatus /
+      getPaymentsByRegistration (see 1.3 C2)
+    - Manager/Venue/Organiser UI that shows payment status: use
+      PaymentService.getPaymentStatus(registrationId) or read PaymentRepository
+    - Finance dashboard expects Event/Registration data from EventRepository and
+      RegistrationRepository (do not change their file format).
 
 2. HOW TO RUN
 -------------
