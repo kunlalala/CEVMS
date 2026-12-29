@@ -177,6 +177,25 @@ and all business / design rules that the implementation must follow.
                       requireLogin, requireRole
        FileUtil     : dataPath, readLines, writeLines, splitLine, toField, fromField
 
+  C2) Finance API (PaymentService, implemented by Kun):
+       - Participant side (for PaymentSubmitPanel / MyRegistrationsPanel):
+           submitPayment(registrationId, amount, PaymentMethod, referenceNo)
+           getPaymentStatus(registrationId)  -> latest PaymentStatus or null (D7)
+           getPaymentsByRegistration(registrationId)
+         Rules enforced: R5 (free events rejected), R6 (amount must equal fee, no second
+         active payment), ownership + participant role checks.
+       - Finance Officer side (UI already implemented in src/ui/finance/*):
+           verifyPayment(paymentId, remarks), rejectPayment(paymentId, reason),
+           getPaymentReviewRows(filter), getRefundDueRows(),
+           processRefund(paymentId, reason), getFeeManagementRows(),
+           updateEventFee(eventId, newFee), generateFinancialSummaryRows(),
+           getFeeEditBlockReason(eventId), getPaymentRemarksEditBlockReason(paymentId),
+           updatePaymentRemarks(paymentId, remarks), getPaymentStatusForFinance(paymentId),
+           getRefundDueReason(paymentId)
+         ReportService implements Reportable using PaymentService.generateFinancialSummaryRows().
+       - PaymentService currently reads events/registrations through service/FinanceLookup
+         (temporary bridge until Event/Registration models + repositories are merged).
+
   D) UI shared components:
        UIHelper         : PRIMARY/BACKGROUND/DANGER colours, fonts, createButton,
                           createPrimaryButton, styleTable, showInfo/showWarning/
@@ -190,6 +209,27 @@ and all business / design rules that the implementation must follow.
        ReportTablePanel : table with setData(List<String[]>), setRows(List<Object[]>),
                           addRow, clear, getTable, getSelectedRowIndex,
                           getSelectedValue(column).
+       DetailField      : field shown in the details panel:
+                            DetailField.readOnly(key, label, value)
+                            DetailField.editable(key, label, value)
+                            DetailField.blocked(key, label, value, reason)
+       DetailTablePanel : shared table + right-side details panel (use this for list
+                          screens instead of a bare ReportTablePanel):
+                            new DetailTablePanel(title, columns, rowLoader)
+                            new DetailTablePanel(title, columns, filterOptions, filterLabel, rowLoader)
+                            rowLoader = filter -> service rows (String[][])
+                            setDetailLoader(rowId -> List<DetailField>)
+                            setSaveHandler((rowId, changedValues) -> service update)
+                            addDetailAction(label, enabledRule, (rowId) -> action)
+                            refreshData(), getSelectedRowId(), getDetailValue(key)
+                          Behaviour:
+                            * click a row -> details open on the right
+                            * editable field: Edit button turns value into text field
+                            * blocked field: dimmed Edit button, click shows the reason
+                            * Update button is enabled only when a field changed
+                            * closing/switching/filtering with unsaved changes asks to confirm
+                            * Refresh button (and optional filter combo) are built into the panel
+                          Example (Finance): src/ui/finance/FeeManagementPanel.java
 
 2. HOW TO RUN
 -------------
