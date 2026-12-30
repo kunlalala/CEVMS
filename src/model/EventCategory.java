@@ -56,4 +56,16 @@ public class EventCategory implements Storable {
                 FileUtil.toField(description),
                 String.valueOf(maxCapacity));
     }
+
+    public static EventCategory fromFileString(String line) {
+        String[] fields = FileUtil.splitLine(line);
+        if (fields.length != 4) {
+            throw new IllegalArgumentException("Invalid line format for EventCategory: " + line);
+        }
+        String id = fields[0];
+        String name = fields[1];
+        String description = FileUtil.fromField(fields[2]);
+        int maxCapacity = Integer.parseInt(fields[3]);
+        return new EventCategory(id, name, description, maxCapacity);
+    }
 }
