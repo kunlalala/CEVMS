@@ -59,13 +59,13 @@ public class ServiceFactory {
         policyRepository = new PolicyRepository();
 
         authService = new AuthService(userRepository);
-        eventService = new EventService();
+        eventService = new EventService(eventRepository);
         venueService = new VenueService();
-        registrationService = new RegistrationService();
+        registrationService = new RegistrationService(registrationRepository, eventRepository, venueBookingRepository, policyRepository);
         paymentService = new PaymentService(paymentRepository, userRepository, eventRepository, registrationRepository);
-        attendanceService = new AttendanceService();
-        feedbackService = new FeedbackService();
-        announcementService = new AnnouncementService();
+        attendanceService = new AttendanceService(attendanceRepository, registrationRepository, eventRepository);
+        feedbackService = new FeedbackService(feedbackRepository, registrationRepository, attendanceRepository, eventRepository);
+        announcementService = new AnnouncementService(announcementRepository, eventRepository);
         categoryService = new CategoryService();
         userService = new UserService();
         reportService = new ReportService(paymentService);

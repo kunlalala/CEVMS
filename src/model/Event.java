@@ -10,10 +10,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Locale;
 
-/**
- * Event entity.
- * File format: id|title|description|categoryId|date|start|end|fee|capacity|organiserId|eventStatus|remarks|registrationOpen
- */
+
 public class Event implements Storable {
 
     private String id;
@@ -158,9 +155,6 @@ public class Event implements Storable {
         return status == EventStatus.CANCELLED;
     }
 
-    /**
-     * D5: completed = stored status APPROVED and the event end date/time is in the past.
-     */
     public boolean isCompleted() {
         if (status != EventStatus.APPROVED || date == null || endTime == null) {
             return false;

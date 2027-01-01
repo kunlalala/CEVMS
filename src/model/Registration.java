@@ -6,12 +6,6 @@ import util.FileUtil;
 
 import java.time.LocalDate;
 
-/**
- * Registration entity. Only regStatus is stored here; payment status is NOT a field of
- * Registration and must be derived from PaymentRepository by registrationId.
- *
- * File format: id|eventId|participantId|regDate|regStatus
- */
 public class Registration implements Storable {
 
     private String id;
@@ -86,7 +80,7 @@ public class Registration implements Storable {
 
     public static Registration fromFileString(String line) {
         String[] f = FileUtil.splitLine(line);
-        if (f.length < 5) {
+        if (f.length != 5) {
             throw new IllegalArgumentException("Expected 5 fields for Registration but found " + f.length);
         }
         String id = FileUtil.fromField(f[0]);
