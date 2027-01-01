@@ -263,7 +263,7 @@ public class PaymentService {
                     safe(payment.getReferenceNo()),
                     payment.getPaymentDate() == null ? "" : payment.getPaymentDate().toString(),
                     payment.getStatus() == null ? "" : payment.getStatus().name(),
-                    safe(payment.getVerifiedBy()),
+                    userName(payment.getVerifiedBy()),
                     safe(payment.getRemarks())
             });
         }
@@ -567,11 +567,18 @@ public class PaymentService {
     }
 
     private String participantName(String participantId) throws CEVMSException {
-        if (participantId == null) {
+        return userName(participantId);
+    }
+
+    /**
+     * Resolves a user ID to the user's name (falls back to the ID when not found).
+     */
+    private String userName(String userId) throws CEVMSException {
+        if (userId == null) {
             return "";
         }
-        User user = userRepository.findById(participantId);
-        return user == null ? participantId : user.getName();
+        User user = userRepository.findById(userId);
+        return user == null ? userId : user.getName();
     }
 
     private static double sumByStatus(List<Payment> payments, PaymentStatus status) {

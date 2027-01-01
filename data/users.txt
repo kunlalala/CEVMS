@@ -14,5 +14,5 @@ U013|PARTICIPANT|Fatimah Zahra|fatimah@student.edu|part123|0123456013
 U014|PARTICIPANT|Tan Jia Hao|jiahao@student.edu|part123|0123456014
 U015|PARTICIPANT|Lakshmi Devi|lakshmi@student.edu|part123|0123456015
 U016|PARTICIPANT|Test|test@mail.com|ttttt|1239012391
-U017|FINANCE_OFFICER|Kunlalala|test@gmail.com|123|010222222123
+U017|FINANCE_OFFICER|Kunlaqwd1d1|test@gmail.com|123|010222222123
 U018|PARTICIPANT|TEESS|tess@gmail.com|123|123
